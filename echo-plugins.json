@@ -1,4 +1,217 @@
 {
   "schemaVersion": 2,
-  "plugins": []
+  "plugins": [
+    {
+      "name": "频谱可视化",
+      "description": "在播放栏、Mini播放器和歌词页显示柱状、波形、混合、雾状与中心频谱。",
+      "version": "1.0.4",
+      "tags": [
+        "频谱",
+        "可视化"
+      ],
+      "license": "MIT",
+      "icon": "https://raw.githubusercontent.com/hoowhoami/NoxusPlugins/99b4971b9103686514e53fb7129d4d033fa821d0/plugins/spectrum-visualizer/icon.svg",
+      "id": "org.noxus.spectrum-visualizer",
+      "author": "Noxus contributors",
+      "format": "echomod",
+      "runtime": "noxus-js",
+      "api": "1.0",
+      "entry": "entry.js",
+      "build": 1,
+      "requires": [
+        "audio.spectrum",
+        "storage"
+      ],
+      "features": [
+        "ui.forms",
+        "ui.spectrum"
+      ],
+      "files": [
+        "LICENSE",
+        "icon.svg"
+      ],
+      "distribution": {
+        "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.spectrum-visualizer.echomod",
+        "sha256": "753ee71f6d777d92288de7d0b527091d463c4868ae6d3f50b188430490a43a7c"
+      }
+    },
+    {
+      "name": "动态主题",
+      "description": "整窗枫叶、幻彩、金丝带、杨柳与摩天轮主题，使用实时着色器和分层动画。",
+      "version": "1.0.5",
+      "tags": [
+        "主题",
+        "动态",
+        "特效"
+      ],
+      "id": "org.noxus.dynamic-themes",
+      "author": "Noxus contributors",
+      "format": "echomod",
+      "runtime": "noxus-js",
+      "api": "1.0",
+      "entry": "entry.js",
+      "build": 1,
+      "requires": [
+        "themes",
+        "assets"
+      ],
+      "features": [
+        "ui.themes",
+        "assets.images"
+      ],
+      "files": [
+        "assets/autumn/autumn.png",
+        "assets/autumn/leaf.png",
+        "assets/ferris-wheel/background.png",
+        "assets/ferris-wheel/preview.png",
+        "assets/ferris-wheel/sprites.png",
+        "assets/golden-ribbon/golden-ribbon.png",
+        "assets/prism/prism.png",
+        "assets/willow/background.png",
+        "assets/willow/preview.png",
+        "assets/willow/sprites.png"
+      ],
+      "distribution": {
+        "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.dynamic-themes.echomod",
+        "sha256": "00c7e93ab2532f7724ba72a01182eab7c1a4462131a5008e709e2a78582383f5"
+      }
+    },
+    {
+      "name": "液态玻璃",
+      "description": "为 Echo 背景搭配液态玻璃控件，按钮和播放栏随页面滚动折射内容。",
+      "version": "1.0.1",
+      "tags": [
+        "主题",
+        "静态",
+        "液态玻璃"
+      ],
+      "id": "org.noxus.liquid-glass",
+      "author": "Noxus contributors",
+      "format": "echomod",
+      "runtime": "noxus-js",
+      "api": "1.0",
+      "entry": "entry.js",
+      "build": 1,
+      "requires": [
+        "themes"
+      ],
+      "features": [
+        "ui.themes"
+      ],
+      "files": [],
+      "distribution": {
+        "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.liquid-glass.echomod",
+        "sha256": "249ab4f331fba052014afc37d392c533817bc5d7a80d98b3853628d327e41e9e"
+      }
+    },
+    {
+      "name": "WebDAV 备份",
+      "description": "将应用设置、插件及插件数据备份到自己的 WebDAV 存储，并接入主程序的备份与恢复。",
+      "version": "1.0.1",
+      "tags": [
+        "备份",
+        "WebDAV",
+        "存储"
+      ],
+      "license": "MIT",
+      "icon": "https://raw.githubusercontent.com/hoowhoami/NoxusPlugins/99b4971b9103686514e53fb7129d4d033fa821d0/plugins/webdav-backup/icon.svg",
+      "id": "org.noxus.webdav-backup",
+      "author": "Noxus contributors",
+      "format": "echomod",
+      "runtime": "noxus-js",
+      "api": "1.0",
+      "entry": "entry.js",
+      "build": 1,
+      "requires": [
+        "network",
+        "backups",
+        "storage"
+      ],
+      "features": [
+        "ui.forms",
+        "backups.providers",
+        "net.request"
+      ],
+      "files": [
+        "LICENSE",
+        "icon.svg"
+      ],
+      "distribution": {
+        "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.webdav-backup.echomod",
+        "sha256": "633537cfe22cf7502f5259d0f41d13259839bafb47445e154d525dbe0c26c57d"
+      }
+    },
+    {
+      "name": "小爱音箱",
+      "description": "扫码登录小米账号，在播放器的投放菜单中选择小爱音箱。支持自动、局域网中转和公网直链。",
+      "version": "1.0.2",
+      "tags": [
+        "小米",
+        "音箱",
+        "投放"
+      ],
+      "license": "GPL-3.0-only",
+      "icon": "https://raw.githubusercontent.com/hoowhoami/NoxusPlugins/99b4971b9103686514e53fb7129d4d033fa821d0/plugins/xiaomi-cast/icon.svg",
+      "id": "org.noxus.xiaomi-cast",
+      "author": "Noxus contributors",
+      "format": "echomod",
+      "runtime": "noxus-js",
+      "api": "1.0",
+      "entry": "entry.js",
+      "build": 1,
+      "requires": [
+        "process",
+        "remoteOutput",
+        "remoteDirect",
+        "storage"
+      ],
+      "features": [
+        "ui.forms",
+        "process.messages",
+        "playback.remoteOutput",
+        "storage.account"
+      ],
+      "files": [
+        "LICENSE",
+        "NOTICE",
+        "icon.svg"
+      ],
+      "platforms": [
+        "linux-x64",
+        "linux-arm64",
+        "macos-x64",
+        "macos-arm64",
+        "windows-x64",
+        "windows-arm64"
+      ],
+      "distribution": {
+        "targets": {
+          "linux-x64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-linux-x64.echomod",
+            "sha256": "5bbfc4cdabfbd7f34ba309dcac5ea6388c6143fffcd81840dee1a783ccefdaed"
+          },
+          "linux-arm64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-linux-arm64.echomod",
+            "sha256": "2cd9c02ae1200773394765612543964c346051d0fa921be4a1fccc88e7fd8a75"
+          },
+          "macos-x64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-macos-x64.echomod",
+            "sha256": "efd79c743c874eddc1e4d3b99fc8dbe52ea8e99e8e7c07a5128f0cb6b6c33c7d"
+          },
+          "macos-arm64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-macos-arm64.echomod",
+            "sha256": "f3ecbc4a71d34c9fe45660cb8173b81112db6e37a07dd7a6b8965641e93954c0"
+          },
+          "windows-x64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-windows-x64.echomod",
+            "sha256": "1ac983a3e47a2e1fd5982b1350d3967fec977d3b3e541da574c011abb09c9b58"
+          },
+          "windows-arm64": {
+            "artifact": "https://github.com/hoowhoami/NoxusPlugins/releases/download/plugins-52711124028-1/org.noxus.xiaomi-cast-windows-arm64.echomod",
+            "sha256": "52737de4573efd5f463cadd76e952659aacd92db4ce9aab8b2d282d267c84ef5"
+          }
+        }
+      }
+    }
+  ]
 }
