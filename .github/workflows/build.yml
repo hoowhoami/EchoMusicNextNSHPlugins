@@ -1,0 +1,47 @@
+name: Build and test packages
+on:
+  workflow_call:
+    inputs:
+      draft:
+        type: string
+        default: ''
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-26-intel, target: macos-x64 }
+          - { os: macos-26, target: macos-arm64 }
+          - { os: windows-2022, target: windows-x64 }
+          - { os: windows-11-arm, target: windows-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup override set stable
+      - if: matrix.target == 'windows-arm64'
+        run: rustup override set stable-aarch64-pc-windows-msvc
+      - run: cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir plugins/xiaomi-cast/helper/target
+      - run: npm run build
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+          NATIVE_ONLY: ${{ matrix.target != 'linux-x64' }}
+      - name: Validate packages and stage new builds in the release draft
+        run: node scripts/stage.mjs
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+          DRAFT_ID: ${{ inputs.draft }}
+          GH_TOKEN: ${{ inputs.draft && github.token || '' }}

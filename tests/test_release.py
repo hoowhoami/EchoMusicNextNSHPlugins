@@ -33,5 +33,5 @@ class Releases(unittest.TestCase):
     def test_stale_checkout_cannot_publish(self):
         with patch.dict('os.environ', GITHUB_REF='refs/heads/main'), patch.object(release, 'run', return_value='new main') as run:
             with self.assertRaises(ValueError):
-                release.publish({}, [], 'tag', 'old')
+                release.publish('account/repo', '123', 'old')
             self.assertEqual(run.call_count, 1)

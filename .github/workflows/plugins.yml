@@ -17,77 +17,59 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-22.04, target: linux-x64 }
-          - { os: ubuntu-24.04-arm, target: linux-arm64 }
-          - { os: macos-26-intel, target: macos-x64 }
-          - { os: macos-26, target: macos-arm64 }
-          - { os: windows-2022, target: windows-x64 }
-          - { os: windows-11-arm, target: windows-arm64 }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run check
-      - run: npm test
-      - run: rustup toolchain install stable --profile minimal
-      - run: rustup override set stable
-      - if: matrix.target == 'windows-arm64'
-        run: rustup override set stable-aarch64-pc-windows-msvc
-      - run: cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir plugins/xiaomi-cast/helper/target
-      - run: npm run build
-        env:
-          BUILD_TARGET: ${{ matrix.target }}
-          NATIVE_ONLY: ${{ matrix.target != 'linux-x64' }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: packages-${{ matrix.target }}
-          path: |
-            dist/*.echomod
-            dist/echo-plugins.json
-          if-no-files-found: error
-          retention-days: 14
-  verify:
-    needs: build
+  plan:
     runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: packages-*
-          path: candidates
       - run: python3 -m unittest discover -s tests
-      - run: python3 scripts/release.py verify candidates
+      - id: plan
+        run: python3 scripts/release.py plan
+        env:
+          REQUEST_RELEASE: >-
+            ${{ github.ref == 'refs/heads/main' &&
+                ((github.event_name == 'push' && github.event.repository.private) ||
+                 (github.event_name == 'workflow_dispatch' && inputs.publish)) }}
+  check:
+    needs: plan
+    if: needs.plan.outputs.publish != 'true'
+    uses: ./.github/workflows/build.yml
+  draft:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+    steps:
+      - id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="plugins-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" -f name="Noxus Plugins · $tag" -F draft=true --jq '.id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+  build:
+    needs: draft
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build.yml
+    with:
+      draft: ${{ needs.draft.outputs.id }}
   publish:
-    needs: verify
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && github.event.repository.private) ||
-       (github.event_name == 'workflow_dispatch' && inputs.publish))
+    needs: [draft, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: packages-*
-          path: candidates
-      - name: Upload verified packages and update source after re-downloading
-        run: python3 scripts/release.py publish candidates
+      - name: Verify staged binaries, publish, re-download and update the official source
+        run: python3 scripts/release.py publish
         env:
+          DRAFT_ID: ${{ needs.draft.outputs.id }}
           GH_TOKEN: ${{ github.token }}

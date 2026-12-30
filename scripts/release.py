@@ -52,90 +52,102 @@ def inspect(path, expected, target):
             check(architecture(package.read('native/helper')) == target, 'Wrong helper: ' + path.name)
 
 
-def plan(folder, base):
-    sources = read('plugins.json')['plugins']
-    previous = {p['id']: p for p in read(INDEX)['plugins']}
-    inventory = {}
-    for target in TARGETS:
-        root = folder / ('packages-' + target)
-        rows = read(root / INDEX)['plugins']
-        for row in rows:
-            key = (target, row['id'])
-            check(key not in inventory, 'Duplicate candidate')
-            inventory[key] = row
-    uploads, result = [], []
-    for item in sources:
+def sources():
+    previous = {row['id']: row for row in read(INDEX)['plugins']}
+    for item in read('plugins.json')['plugins']:
         if 'repo' in item:
-            result.append(item)
+            yield item, None, None
             continue
         directory = Path(item['path'])
         src = read(directory / 'manifest.json')
         pid, build = src['id'], src['build']
         check(pid == item['id'] and re.fullmatch(r'[a-z][a-z0-9.-]+', pid), 'Invalid ID')
         check(type(build) is int and 0 < build < 2**53, 'Invalid build')
-        native = 'process' in src['requires']
-        targets = TARGETS if native else ('linux-x64',)
-        links, packages = {}, []
-        for target in targets:
-            row = inventory.pop((target, pid))
-            dist = row.pop('distribution')
-            expected = dict(src)
-            if native:
-                expected.update(platforms=[target], files=[*src['files'], 'native/helper'])
-                check(list(dist['targets']) == [target], 'Unexpected target')
-                dist = dist['targets'][target]
-            name = pid + ('-' + target if native else '') + '.echomod'
-            path = folder / ('packages-' + target) / name
-            check(row == expected and dist['artifact'] == name, 'Bad candidate ' + name)
-            inspect(path, expected, target if native else None)
-            sha = digest(path)
-            check(dist['sha256'] == sha, 'Digest mismatch: ' + name)
-            links[target] = {'artifact': base + '/' + name, 'sha256': sha}
-            packages.append(path)
         old = previous.get(pid)
         if old:
             check(build >= old['build'], 'Downgrade: ' + pid)
             if build == old['build']:
                 check(src['version'] == old['version'], 'Increment build for ' + pid)
-                result.append(old)
-                continue
-        listing = dict(src)
+        yield src, directory, old
+
+
+def variants(src):
+    native = 'process' in src['requires']
+    for target in TARGETS if native else (None,):
+        expected = dict(src)
         if native:
-            listing.update(platforms=list(TARGETS), distribution={'targets': links})
-        else:
-            listing['distribution'] = links['linux-x64']
-        if src.get('icon'):
-            listing['icon'] = base.replace('https://github.com/', 'https://raw.githubusercontent.com/').split('/releases/')[0] + '/main/' + directory.as_posix() + '/' + src['icon']
-        result.append(listing)
-        uploads.extend(packages)
-    check(not inventory, 'Unexpected candidates')
-    return {'schemaVersion': 2, 'plugins': result}, uploads
+            expected.update(platforms=[target], files=[*src['files'], 'native/helper'])
+        name = src['id'] + ('-' + target if native else '') + '.echomod'
+        yield name, expected, target
 
 
 def run(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def publish(index, paths, tag, sha):
+def download(release, folder):
+    for asset in release['assets']:
+        name = asset['name']
+        check(re.fullmatch(r'[a-z0-9.-]+\.echomod|SHA256SUMS', name), 'Unexpected asset')
+        path = folder / name
+        with path.open('xb') as out:
+            subprocess.run(['gh', 'api', '-H', 'Accept: application/octet-stream',
+                            asset['url']], stdout=out, check=True)
+        check(asset['digest'] == 'sha256:' + digest(path), 'Digest mismatch: ' + name)
+
+
+def assemble(folder, repo, tag, sha):
+    result, packages, notes = [], [], []
+    for src, directory, old in sources():
+        if not directory:
+            result.append(src)
+            continue
+        if old and old['build'] == src['build']:
+            result.append(old)
+            continue
+        links = {}
+        for name, expected, target in variants(src):
+            path = folder / name
+            inspect(path, expected, target)
+            links[target] = {'artifact': f'https://github.com/{repo}/releases/download/{tag}/{name}',
+                             'sha256': digest(path)}
+            packages.append(path)
+        listing = dict(src)
+        if None in links:
+            listing['distribution'] = links[None]
+        else:
+            listing.update(platforms=list(TARGETS), distribution={'targets': links})
+        if src.get('icon'):
+            listing['icon'] = f'https://raw.githubusercontent.com/{repo}/{sha}/{directory.as_posix()}/{src["icon"]}'
+        result.append(listing)
+        notes.append(f"- {src['name']} {src['version']} (build {src['build']})")
+    check(set(folder.iterdir()) == set(packages) and packages, 'Unexpected or missing packages')
+    return {'schemaVersion': 2, 'plugins': result}, packages, notes
+
+
+def publish(repo, draft, sha):
     check(os.environ['GITHUB_REF'] == 'refs/heads/main', 'Publish from main only')
     check(run('git', 'ls-remote', 'origin', 'refs/heads/main').split()[0] == sha,
           'Main changed during build. Publish the newer revision.')
-    if paths:
-        sums = Path('SHA256SUMS')
+    endpoint = f'repos/{repo}/releases/{draft}'
+    release = json.loads(run('gh', 'api', endpoint))
+    tag = release['tag_name']
+    check(release['draft'] and release['target_commitish'] == sha, 'Wrong release draft')
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        download(release, folder)
+        index, paths, notes = assemble(folder, repo, tag, sha)
+        sums = folder / 'SHA256SUMS'
         sums.write_text(''.join(f'{digest(p)}  {p.name}\n' for p in paths), encoding='utf8')
-        run('gh', 'release', 'create', tag, '--draft', '--target', sha, '--title', 'Noxus Plugins · ' + tag,
-            '--notes', 'Source: ' + sha + '\n\n' + '\n'.join(
-                f"- {r['name']} {r['version']} (build {r['build']})"
-                for r in index['plugins'] if any(p.name.startswith(r['id'] + '.') or
-                p.name.startswith(r['id'] + '-') for p in paths)), *paths, sums)
-        run('gh', 'release', 'edit', tag, '--draft=false')
-        with tempfile.TemporaryDirectory() as tmp:
-            run('gh', 'release', 'download', tag, '--dir', tmp)
-            for p in [*paths, sums]:
-                check(digest(Path(tmp) / p.name) == digest(p), 'Release mismatch: ' + p.name)
-    if index == read(INDEX):
-        print('No new builds')
-        return
+        run('gh', 'release', 'upload', tag, sums)
+        result = json.loads(run('gh', 'api', '-X', 'PATCH', endpoint, '-F', 'draft=false',
+                                '-f', 'body=Source: ' + sha + '\n\n' + '\n'.join(notes)))
+        check(not result['draft'], 'Not published')
+        verified = folder / 'verified'
+        verified.mkdir()
+        download(json.loads(run('gh', 'api', endpoint)), verified)
+        for p in [*paths, sums]:
+            check(digest(verified / p.name) == digest(p), 'Release mismatch: ' + p.name)
     INDEX.write_text(json.dumps(index, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     run('git', 'config', 'user.name', 'github-actions[bot]')
     run('git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com')
@@ -146,13 +158,21 @@ def publish(index, paths, tag, sha):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['verify', 'publish'])
-    parser.add_argument('folder', type=Path)
+    parser.add_argument('action', choices=['plan', 'inspect', 'publish'])
+    parser.add_argument('package', type=Path, nargs='?')
     args = parser.parse_args()
     env = os.environ
-    tag = 'plugins-' + env.get('GITHUB_RUN_ID', 'local') + '-' + env.get('GITHUB_RUN_ATTEMPT', '1')
-    repo = env.get('GITHUB_REPOSITORY', 'hoowhoami/NoxusPlugins')
-    index, paths = plan(args.folder, f'https://github.com/{repo}/releases/download/{tag}')
-    print(f'Verified {len(index["plugins"])} entries, {len(paths)} new packages')
-    if args.action == 'publish':
-        publish(index, paths, tag, env['GITHUB_SHA'])
+    if args.action == 'plan':
+        changed = [src['id'] for src, directory, old in sources()
+                   if directory and (not old or old['build'] < src['build'])]
+        print('New builds:', changed)
+        publish_new = bool(changed) and env.get('REQUEST_RELEASE') == 'true'
+        with open(env['GITHUB_OUTPUT'], 'a', encoding='utf8') as outputs:
+            print('publish=' + str(publish_new).lower(), file=outputs)
+    elif args.action == 'inspect':
+        matches = [(expected, target) for src, directory, _ in sources() if directory
+                   for name, expected, target in variants(src) if name == args.package.name]
+        check(len(matches) == 1, 'Unknown package')
+        inspect(args.package, *matches[0])
+    else:
+        publish(env['GITHUB_REPOSITORY'], env['DRAFT_ID'], env['GITHUB_SHA'])

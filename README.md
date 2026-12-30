@@ -34,10 +34,10 @@ cargo test --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml
 
 `plugins.json` 列出构建目录和可选的第三方仓库条目。根目录的 `echo-plugins.json` 由发布流程生成，Noxus 从 main 分支读取。私有期间只有仓库成员能在 Releases 下载安装包，主程序不持有 GitHub 凭据。
 
-- 向 main 推送、提交拉取请求或手动运行 **Plugin SDK and packages** 时，Windows、macOS 和 Linux 的 x64 与 ARM64 作业分别测试并构建小爱音箱。四个通用包在 Linux x64 构建一次。Artifacts 保留 14 天。
+- 向 main 推送、提交拉取请求或手动运行 **Plugin SDK and packages** 时，Windows、macOS 和 Linux 的 x64 与 ARM64 作业分别测试并构建小爱音箱。四个通用包在 Linux x64 构建一次。需要发布的包直接写入对应的 Release 草稿，无需 Actions 产物存储。
 - 发布新版时修改对应插件的 manifest.json，更新 version 并递增整数 build。首次发布包含所有插件。已发布的同一 build 不覆盖，未升级插件保留原链接。私有仓库推送 main 自动发布新构建。仓库公开后，发布需要从 main 手动运行并勾选 publish。拉取请求和其他分支没有发布权限。
 - 验收阶段逐包检查文件、版本、SHA-256 和原生程序架构。发布阶段只上传已验收的包及 SHA256SUMS，从 Release 重新下载校验，再提交索引。需要允许 GitHub Actions 使用 contents: write 向 main 推送。若主分支已更新，使用最新提交重新运行。校验失败时旧索引保持有效。
-- 仅检查时从 Actions 手动运行并保持 publish 关闭。下载六个 `packages-*` Artifacts，按名称解压到 candidates 下，在仓库根目录运行 `python3 scripts/release.py verify candidates` 可复核产物。
+- 仅检查时从 Actions 手动运行并保持 publish 关闭。在仓库根目录运行 `python3 scripts/release.py inspect dist/org.noxus.dynamic-themes.echomod` 可复核本地包。
 
 WebDAV 归档不加密。使用 HTTPS、应用专用密码并妥善保管备份。音箱登录会话存在本机，退出登录会清除。运行原生程序会授予系统用户权限，公网直链还会分享原始临时播放链接。请逐项确认。
 
