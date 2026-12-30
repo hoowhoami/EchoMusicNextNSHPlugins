@@ -1,0 +1,36 @@
+{
+  "name": "小爱音箱",
+  "description": "扫码登录小米账号，在播放器的投放菜单中选择小爱音箱。支持自动、局域网中转和公网直链。",
+  "version": "1.0.2",
+  "tags": [
+    "小米",
+    "音箱",
+    "投放"
+  ],
+  "license": "GPL-3.0-only",
+  "icon": "icon.svg",
+  "id": "org.noxus.xiaomi-cast",
+  "author": "Noxus contributors",
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "entry": "entry.js",
+  "build": 1,
+  "requires": [
+    "process",
+    "remoteOutput",
+    "remoteDirect",
+    "storage"
+  ],
+  "features": [
+    "ui.forms",
+    "process.messages",
+    "playback.remoteOutput",
+    "storage.account"
+  ],
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "icon.svg"
+  ]
+}

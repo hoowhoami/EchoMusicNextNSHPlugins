@@ -1,0 +1,13 @@
+{
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "id": "org.example.now-playing",
+  "name": "正在播放",
+  "version": "1.0.0",
+  "build": 1,
+  "entry": "main.js",
+  "author": "Example",
+  "description": "查看当前播放的曲目，切换歌手信息显示。",
+  "requires": ["playback.read"]
+}

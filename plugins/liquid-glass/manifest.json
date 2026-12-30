@@ -1,0 +1,24 @@
+{
+  "name": "液态玻璃",
+  "description": "为 Echo 背景搭配液态玻璃控件，按钮和播放栏随页面滚动折射内容。",
+  "version": "1.0.1",
+  "tags": [
+    "主题",
+    "静态",
+    "液态玻璃"
+  ],
+  "id": "org.noxus.liquid-glass",
+  "author": "Noxus contributors",
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "entry": "entry.js",
+  "build": 1,
+  "requires": [
+    "themes"
+  ],
+  "features": [
+    "ui.themes"
+  ],
+  "files": []
+}

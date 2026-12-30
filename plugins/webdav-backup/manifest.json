@@ -1,0 +1,33 @@
+{
+  "name": "WebDAV 备份",
+  "description": "将应用设置、插件及插件数据备份到自己的 WebDAV 存储，并接入主程序的备份与恢复。",
+  "version": "1.0.1",
+  "tags": [
+    "备份",
+    "WebDAV",
+    "存储"
+  ],
+  "license": "MIT",
+  "icon": "icon.svg",
+  "id": "org.noxus.webdav-backup",
+  "author": "Noxus contributors",
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "entry": "entry.js",
+  "build": 1,
+  "requires": [
+    "network",
+    "backups",
+    "storage"
+  ],
+  "features": [
+    "ui.forms",
+    "backups.providers",
+    "net.request"
+  ],
+  "files": [
+    "LICENSE",
+    "icon.svg"
+  ]
+}

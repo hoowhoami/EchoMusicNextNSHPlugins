@@ -1,0 +1,37 @@
+{
+  "name": "动态主题",
+  "description": "整窗枫叶、幻彩、金丝带、杨柳与摩天轮主题，使用实时着色器和分层动画。",
+  "version": "1.0.5",
+  "tags": [
+    "主题",
+    "动态",
+    "特效"
+  ],
+  "id": "org.noxus.dynamic-themes",
+  "author": "Noxus contributors",
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "entry": "entry.js",
+  "build": 1,
+  "requires": [
+    "themes",
+    "assets"
+  ],
+  "features": [
+    "ui.themes",
+    "assets.images"
+  ],
+  "files": [
+    "assets/autumn/autumn.png",
+    "assets/autumn/leaf.png",
+    "assets/ferris-wheel/background.png",
+    "assets/ferris-wheel/preview.png",
+    "assets/ferris-wheel/sprites.png",
+    "assets/golden-ribbon/golden-ribbon.png",
+    "assets/prism/prism.png",
+    "assets/willow/background.png",
+    "assets/willow/preview.png",
+    "assets/willow/sprites.png"
+  ]
+}

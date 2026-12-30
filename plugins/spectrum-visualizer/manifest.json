@@ -1,0 +1,30 @@
+{
+  "name": "频谱可视化",
+  "description": "在播放栏、Mini播放器和歌词页显示柱状、波形、混合、雾状与中心频谱。",
+  "version": "1.0.4",
+  "tags": [
+    "频谱",
+    "可视化"
+  ],
+  "license": "MIT",
+  "icon": "icon.svg",
+  "id": "org.noxus.spectrum-visualizer",
+  "author": "Noxus contributors",
+  "format": "echomod",
+  "runtime": "noxus-js",
+  "api": "1.0",
+  "entry": "entry.js",
+  "build": 1,
+  "requires": [
+    "audio.spectrum",
+    "storage"
+  ],
+  "features": [
+    "ui.forms",
+    "ui.spectrum"
+  ],
+  "files": [
+    "LICENSE",
+    "icon.svg"
+  ]
+}
