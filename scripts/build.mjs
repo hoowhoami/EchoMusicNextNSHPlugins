@@ -9,10 +9,13 @@ const read = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const write = (p, data) => writeFileSync(p, JSON.stringify(data, null, 2) + '\n')
 const platform = { darwin: 'macos', win32: 'windows' }[process.platform] ?? process.platform
 const target = platform + '-' + process.arch
+if (process.env.BUILD_TARGET && process.env.BUILD_TARGET !== target)
+  throw Error('Wrong runner architecture: ' + target)
 const packages = []
-for (const { path, repo } of read('echo-plugins.json').plugins) {
+for (const { path, repo } of read('plugins.json').plugins) {
   if (repo) continue
   const manifest = read(path + '/manifest.json')
+  if (process.env.NATIVE_ONLY === 'true' && !manifest.requires.includes('process')) continue
   delete manifest.distribution
   const stage = mkdtempSync(join(tmpdir(), 'noxus-bundle-'))
   try {
@@ -49,7 +52,7 @@ for (const { path, repo } of read('echo-plugins.json').plugins) {
     const args = ['scripts/plugin.py', stage, '--out', 'dist']
     if (process.env.ARTIFACT_BASE)
       args.push('--url', process.env.ARTIFACT_BASE.replace(/\/$/, '') + '/' + name)
-    execFileSync('python3', args, { stdio: 'inherit' })
+    execFileSync(platform === 'windows' ? 'python' : 'python3', args, { stdio: 'inherit' })
     copyFileSync(join(dir, manifest.id + '.echomod'), join('dist', name))
     const info = read(join(dir, 'manifest.json'))
     if (!process.env.ARTIFACT_BASE) info.distribution.artifact = name

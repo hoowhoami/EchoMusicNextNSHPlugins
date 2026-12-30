@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "plugins": [
+    {
+      "id": "org.noxus.spectrum-visualizer",
+      "path": "plugins/spectrum-visualizer"
+    },
+    {
+      "id": "org.noxus.dynamic-themes",
+      "path": "plugins/dynamic-themes"
+    },
+    {
+      "id": "org.noxus.liquid-glass",
+      "path": "plugins/liquid-glass"
+    },
+    {
+      "id": "org.noxus.webdav-backup",
+      "path": "plugins/webdav-backup"
+    },
+    {
+      "id": "org.noxus.xiaomi-cast",
+      "path": "plugins/xiaomi-cast"
+    }
+  ]
+}

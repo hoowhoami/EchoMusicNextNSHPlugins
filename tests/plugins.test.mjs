@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { runInNewContext } from 'node:vm'
 import { readFileSync } from 'node:fs'
-const index = JSON.parse(readFileSync('echo-plugins.json'))
+const index = JSON.parse(readFileSync('plugins.json'))
 async function plugin(key) {
   const entryPoints = ['plugins/' + key + '/src/index.ts']
   const output = await build({
