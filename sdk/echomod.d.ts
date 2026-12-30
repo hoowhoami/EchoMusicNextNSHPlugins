@@ -167,3 +167,19 @@ export interface PluginView {
   devices?: RemoteDevice[]
   toast?: string
 }
+
+/** JSON lines on native/helper stdin. Treat session and generation as opaque strings. */
+export type RemoteCommand = { session: string; generation: string; device: string } & (
+  | { action: 'connect' | 'play' | 'pause' | 'stop' | 'disconnect' }
+  | { action: 'load'; url: string; durationMs: number; positionMs: number }
+  | { action: 'volume'; volume: number }
+)
+
+/** JSON lines on stdout. Echo the current command's session and generation. */
+export type RemoteEvent = { type: 'output'; session: string; generation: string } & (
+  | { event: 'connected' | 'ended' }
+  | { event: 'ready' | 'stopped'; positionMs: number }
+  | { event: 'state'; playing: boolean; positionMs: number }
+  | { event: 'volume'; volume: number }
+  | { event: 'disconnected' | 'error'; message?: string }
+)

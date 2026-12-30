@@ -10,7 +10,8 @@ const write = (p, data) => writeFileSync(p, JSON.stringify(data, null, 2) + '\n'
 const platform = { darwin: 'macos', win32: 'windows' }[process.platform] ?? process.platform
 const target = platform + '-' + process.arch
 const packages = []
-for (const { path } of read('echo-plugins.json').plugins) {
+for (const { path, repo } of read('echo-plugins.json').plugins) {
+  if (repo) continue
   const manifest = read(path + '/manifest.json')
   delete manifest.distribution
   const stage = mkdtempSync(join(tmpdir(), 'noxus-bundle-'))
@@ -20,7 +21,7 @@ for (const { path } of read('echo-plugins.json').plugins) {
       copyFileSync(join(path, f), join(stage, f))
     }
     if (manifest.requires.includes('process')) {
-      execFileSync('cargo', ['build', '--release', '--locked'], {
+      execFileSync('cargo', ['build', '--release', '--locked', '--target-dir', 'target'], {
         cwd: resolve(path, 'helper'),
         stdio: 'inherit',
       })

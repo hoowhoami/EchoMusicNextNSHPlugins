@@ -4,7 +4,7 @@
 
 ## 第一个插件
 
-安装 Python 3.9 或更新版本。在 Noxus 仓库根目录或解压后的开发包根目录执行以下命令。
+安装 Python 3.9 或更新版本。在 NoxusPlugins 仓库根目录执行以下命令。
 
 ```sh
 python3 scripts/plugin.py examples/now-playing
@@ -79,10 +79,21 @@ function onEvent(event) {
 | `storage.account` | `storage` | `accountStorage` 按当前账号分区，仅本机保存，切换账号重建会话。私有存储没有加密，不属于系统钥匙串 |
 | `net.request` | `network` | 返回 `request`，下一次 `result` 按 id 关联 HTTP 状态、文本或错误。每个会话只保留一个在途请求。禁止重定向，默认 60 秒超时，文本响应最多 192 KiB。返回 `cancel: true` 取消 |
 | `backups.providers` | `backups` | 返回位置名称 `backupProvider` 注册，空字符串撤销。用户操作产生 `backup` 事件。处理 save、list、load、remove 后返回 `backupResult`。需要联网时另申请 network。用 request.archive 的 upload 或 download 将归档绑定到当前上传或下载，正文由宿主管理，下载上限 128 MiB |
-| `process.messages` | `process` | 包内只运行固定入口 native/helper。操作为 start、send、close，通过 message 事件接收逐行 JSON。每次启动由系统弹窗确认安装包摘要。停用强制结束进程 |
-| `playback.remoteOutput` | `remoteOutput`、`process` | 返回 devices。宿主负责设备选择和播放队列，向辅助程序发送 connect、load、play、pause、volume、stop、disconnect；事件必须带回 session 和 generation。局域网中转限定接收端私网 IPv4。原始直链还需 remoteDirect 和用户连接时的确认 |
+| `process.messages` | `process` | 包内只运行固定入口 native/helper。操作为 start、send、close，通过 message 事件接收逐行 JSON。每次启动由系统弹窗确认安装包摘要。停用会关闭输入流，约两秒后强制结束仍未退出的程序 |
+| `playback.remoteOutput` | `remoteOutput`、`process` | 返回 devices。宿主负责设备选择和播放队列，向辅助程序发送 connect、load、play、pause、volume、stop、disconnect。事件必须带回 session 和 generation。局域网中转限定接收端私网 IPv4。原始直链还需 remoteDirect 和用户连接时的确认 |
 
 启动和关闭均有执行时限。`dispose` 是尽力送达的清理通知，关闭后的回复不会执行。插件应在交互时保存状态。原生程序不受脚本隔离保护，授权前请核对来源和摘要。
+
+### 投放协议
+
+设备用稳定的 id 标识。每次返回 devices 时发送完整列表，空数组表示撤销。省略 devices 会保留上次列表。address 填设备的局域网 IPv4。没有中转地址时只有已声明公网直链的设备可以使用。maxQuality 的 0、1、2 分别代表标准、高品质和无损。更新音质上限在下次加载时生效，更换传输方式、地址或移除设备会断开已有连接。
+
+辅助程序从标准输入逐行接收 UTF-8 JSON，向标准输出逐行写回 JSON。参考公开类型 `RemoteCommand` 和 `RemoteEvent`。普通登录、设备发现消息由插件自定义，由脚本在 message 事件中处理。不要在标准输出中打印日志。
+
+1. 收到 connect 后根据 device 建立连接，回复 connected。连接超时为 20 秒。
+2. 每次 load 都包含新的 generation、音频地址 url、毫秒单位的 positionMs 与 durationMs。中转已按起始位置截取音频，设备回报绝对进度时加上起始偏移。公网直链从头播放，无法定位。仅在收到 play 后开始播放。
+3. 播放和暂停期间用 state 发送 playing 和 positionMs。音量范围为 0 到 100。自然结束发送 ended，接收 stop 时停止当前歌曲并保留连接。
+4. 每条 output 回复必须原样带回 session 和 generation，过期回复会被丢弃。收到 disconnect 或输入流结束时停止设备并释放连接。
 
 ## 分享和在线更新
 
